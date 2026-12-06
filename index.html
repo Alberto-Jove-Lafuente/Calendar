@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Horario">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2f6f4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Horario</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--muted:#8e8e93;--line:#e5e5ea;--accent:#2f6f4f;--danger:#d63b3b;--free:#fff7d6}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--muted:#98989f;--line:#38383a;--accent:#4fb487;--free:#3a3515}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+#app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px 6px}
+header h1{flex:1;margin:0;font-size:22px;text-transform:capitalize}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}
+.icon-btn{width:38px;height:38px;border-radius:19px;background:var(--card);font-size:20px;display:grid;place-items:center}
+main{flex:1;overflow-y:auto;padding:0 14px 90px;-webkit-overflow-scrolling:touch}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:9px 0 7px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:22px;line-height:1}
+nav button.on{color:var(--accent)}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dow div{text-align:center;font-size:11px;color:var(--muted);padding:6px 0}
+.cell{background:var(--card);border-radius:8px;min-height:72px;padding:4px 3px;overflow:hidden;text-align:left;display:flex;flex-direction:column;gap:2px}
+.cell.out{opacity:.35}.cell.today .n{background:var(--accent);color:#fff}
+.cell.blocked{background:repeating-linear-gradient(45deg,var(--card),var(--card) 5px,var(--line) 5px,var(--line) 10px)}
+.n{font-size:12px;font-weight:600;width:20px;height:20px;border-radius:10px;display:grid;place-items:center}
+.bar{height:6px;border-radius:3px}.bar.free{background:none;border:1px dashed var(--muted);height:6px}
+.more{font-size:10px;color:var(--muted)}
+.next{background:var(--accent);color:#fff;border-radius:12px;padding:10px 12px;margin:6px 0 10px;font-weight:600}
+.stats{margin:10px 2px;color:var(--muted);font-size:13px}
+.card{background:var(--card);border-radius:12px;padding:11px 12px;margin:8px 0;display:flex;gap:10px;align-items:center;border-left:6px solid var(--c,#888);text-align:left;width:100%}
+.card.free{background:var(--free);border-left-style:dashed}
+.card.done{opacity:.55}.card.done .t{text-decoration:line-through}.card.cancelled{opacity:.5}.card.cancelled .t{text-decoration:line-through;color:var(--danger)}
+.card .time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:92px}
+.card .t{font-weight:600}.card .s{font-size:13px;color:var(--muted)}
+.card .grow{flex:1;min-width:0}
+.chk{width:30px;height:30px;border-radius:15px;border:2px solid var(--line);display:grid;place-items:center;font-size:16px;color:#fff;flex:none}
+.done .chk{background:var(--accent);border-color:var(--accent)}
+.banner{background:var(--danger);color:#fff;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
+.fab{position:fixed;right:18px;bottom:calc(66px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;background:var(--accent);color:#fff;font-size:32px;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center}
+.list{background:var(--card);border-radius:12px;overflow:hidden;margin:8px 0}
+.row{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.row:last-child{border:0}.dot{width:14px;height:14px;border-radius:7px;flex:none}.row .grow{flex:1}.row small{color:var(--muted)}
+h3{margin:18px 4px 4px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;z-index:10}
+.sheet{background:var(--bg);width:100%;max-height:92%;overflow-y:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font-size:18px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 4px 3px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;-webkit-appearance:none;appearance:none;min-height:42px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;background:var(--line);border-radius:9px;padding:2px}
+.seg button{flex:1;padding:7px 0;border-radius:7px;font-size:14px}.seg button.on{background:var(--card);font-weight:600}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;padding:12px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;text-align:center}
+.btn.sec{background:var(--card);color:var(--text)}.btn.del{background:var(--card);color:var(--danger)}
+.colors{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.colors button{width:30px;height:30px;border-radius:15px;border:3px solid transparent}.colors button.on{border-color:var(--text)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hd"></header>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+</div>
+<script src="seed.js"></script>
+<script>
+"use strict";
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const mins = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
+const hours = e => Math.max(0, (mins(e.end) - mins(e.start)) / 60);
+const fmtH = h => (Math.round(h*10)/10).toString().replace(".", ",") + " h";
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const COLORS = ["#a64d79","#6d9eeb","#6aa84f","#e69138","#cc4125","#9900ff","#00acc1","#f1c232","#783f04","#76a5af","#c27ba0","#ff0000"];
+
+/* ---------- datos ---------- */
+const KEY = "horario.v1";
+let db;
+function load() {
+  try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
+  if (!db || !db.entries) {
+    db = { students: structuredClone(SEED.students), entries: structuredClone(SEED.classes) };
+    save();
+  }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(db)); }const student = id => db.students.find(s => s.id === id);
+const entriesOn = d => db.entries.filter(e => e.date === d).sort((a,b) => (a.start||"99").localeCompare(b.start||"99"));
+const blockedOn = d => db.entries.find(e => e.date === d && e.type === "blocked");
+function look(e) {
+  if (e.type === "class") { const s = student(e.student); return { c: s?.color || "#888", t: s ? s.name : "(alumno borrado)", s: s?.course || "" }; }
+  if (e.type === "free") return { c: "#d9b300", t: "Libre", s: "" };
+  if (e.type === "event") return { c: e.color || "#666", t: e.title || "Evento", s: "" };
+  return { c: "#999", t: e.note || "No disponible", s: "" };
+}
+
+/* ---------- estado de la interfaz ---------- */
+let tab = "month", cursor = iso(new Date()), monthRef = cursor.slice(0, 7);
+const today = iso(new Date());
+
+function render() {
+  const hd = $("#hd"), main = $("#main");
+  const tabs = [["month","📅","Mes"],["day","🕒","Día"],["students","👤","Alumnos"],["more","⚙️","Más"]];
+  $("#nav").innerHTML = tabs.map(([k,i,l]) => `<button class="${tab===k?"on":""}" data-tab="${k}"><span>${i}</span>${l}</button>`).join("");
+  if (tab === "month") renderMonth(hd, main);
+  else if (tab === "day") renderDay(hd, main);
+  else if (tab === "students") renderStudents(hd, main);
+  else renderMore(hd, main);
+}
+document.addEventListener("click", ev => {
+  const t = ev.target.closest("[data-tab]"); if (t) { tab = t.dataset.tab; render(); }
+});
+
+/* ---------- aviso de próxima clase (dentro de la app) ---------- */
+function nextInfo() {
+  const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), t = iso(now);
+  const e = entriesOn(t).find(x => (x.type === "class" || x.type === "event") && x.status !== "cancelled" && x.status !== "done" && mins(x.end) > nowM);
+  if (!e) return "";
+  const l = look(e), name = l.s ? `${l.t} (${l.s})` : l.t, d = mins(e.start) - nowM;
+  if (d <= 0) return `▶ En curso: ${esc(name)} hasta las ${e.end}`;
+  const w = d >= 60 ? `${Math.floor(d / 60)} h ${d % 60} min` : `${d} min`;
+  return `⏰ Próxima: ${esc(name)} a las ${e.start} (en ${w})`;
+}
+const nextBar = () => { const t = nextInfo(); return t ? `<div class="next" id="nextbar">${t}</div>` : ""; };
+setInterval(() => {
+  if (tab !== "month" && tab !== "day") return;
+  const el = $("#nextbar"), t = nextInfo();
+  if (el && t) el.innerHTML = t;
+  else if (!!el !== !!t && !document.querySelector(".sheet-bg")) render();
+}, 60000);
+
+/* ---------- vista Mes ---------- */
+function shiftMonth(n) { const [y,m] = monthRef.split("-").map(Number); const d = new Date(y, m-1+n, 1); monthRef = `${d.getFullYear()}-${pad(d.getMonth()+1)}`; renderMonth($("#hd"), $("#main")); }
+function renderMonth(hd, main) {
+  const [y, m] = monthRef.split("-").map(Number);
+  hd.innerHTML = `<h1>${MESES[m-1]} ${y}</h1><button class="icon-btn" id="pm" aria-label="Mes anterior">‹</button><button class="icon-btn" id="tdy" style="font-size:13px">Hoy</button><button class="icon-btn" id="nm" aria-label="Mes siguiente">›</button>`;
+  $("#pm").onclick = () => shiftMonth(-1); $("#nm").onclick = () => shiftMonth(1);
+  $("#tdy").onclick = () => { monthRef = today.slice(0,7); renderMonth(hd, main); };
+  const first = new Date(y, m-1, 1), lead = (first.getDay() + 6) % 7;
+  const start = new Date(y, m-1, 1 - lead);
+  let cells = "", total = 0, count = 0;
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i); const ds = iso(d);
+    if (i >= 35 && d.getMonth() !== m-1) break;
+    const list = entriesOn(ds).filter(e => e.type !== "blocked");
+    const out = d.getMonth() !== m-1;
+    if (!out) list.forEach(e => { if (e.type === "class" && e.status !== "cancelled") { total += hours(e); count++; } });
+    const shown = list.slice(0, 5);
+    cells += `<button class="cell ${out?"out":""} ${ds===today?"today":""} ${blockedOn(ds)?"blocked":""}" data-day="${ds}">
+      <span class="n">${d.getDate()}</span>
+      ${shown.map(e => `<div class="bar ${e.type==="free"?"free":""}" style="${e.type==="free"?"":"background:"+look(e).c+";"}${e.status==="cancelled"?"opacity:.3":""}"></div>`).join("")}
+      ${list.length > 5 ? `<span class="more">+${list.length-5}</span>` : ""}</button>`;
+  }
+  main.innerHTML = nextBar() + `<div class="dow">${["L","M","X","J","V","S","D"].map(x=>`<div>${x}</div>`).join("")}</div><div class="grid">${cells}</div>
+    <div class="stats">${count} clases · ${fmtH(total)} este mes</div>`;
+  main.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { cursor = b.dataset.day; tab = "day"; render(); });
+  addFab(() => openEditor({ date: cursor.slice(0,7) === monthRef ? cursor : monthRef + "-01" }));
+}
+
+/* ---------- vista Día ---------- */
+function renderDay(hd, main) {
+  const d = parse(cursor);
+  hd.innerHTML = `<h1>${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}</h1><button class="icon-btn" id="pd" aria-label="Día anterior">‹</button><button class="icon-btn" id="tdy" style="font-size:13px">Hoy</button><button class="icon-btn" id="nd" aria-label="Día siguiente">›</button>`;
+  $("#pd").onclick = () => { cursor = addDays(cursor, -1); renderDay(hd, main); };
+  $("#nd").onclick = () => { cursor = addDays(cursor, 1); renderDay(hd, main); };
+  $("#tdy").onclick = () => { cursor = today; renderDay(hd, main); };
+  const list = entriesOn(cursor);
+  const blk = list.filter(e => e.type === "blocked"), rest = list.filter(e => e.type !== "blocked");
+  const dayH = rest.filter(e => e.type === "class" && e.status !== "cancelled").reduce((a,e) => a + hours(e), 0);
+  main.innerHTML = (cursor === today ? nextBar() : "") + blk.map(e => `<button class="banner" style="width:100%;text-align:left" data-id="${e.id}">⛔ ${esc(e.note || "No disponible")}</button>`).join("") +
+    (rest.length ? rest.map(e => {
+      const l = look(e), st = e.status || "";
+      return `<div class="card ${e.type==="free"?"free":""} ${st}" style="--c:${l.c}" data-id="${e.id}">
+        <div class="time">${e.start} – ${e.end}</div>
+        <div class="grow"><div class="t">${esc(l.t)}</div><div class="s">${esc(l.s)}${e.note ? (l.s ? " · " : "") + esc(e.note) : ""}</div></div>
+        ${e.type==="class" ? `<button class="chk" data-done="${e.id}" aria-label="Marcar como hecha">${st==="done"?"✓":""}</button>` : ""}</div>`;
+    }).join("") : (blk.length ? "" : `<div class="empty">Sin clases este día</div>`)) +
+    (dayH ? `<div class="stats">${fmtH(dayH)} de clase</div>` : "");
+  main.querySelectorAll("[data-id]").forEach(el => el.onclick = ev => {
+    const dn = ev.target.closest("[data-done]");
+    if (dn) { const e = db.entries.find(x => x.id === dn.dataset.done); e.status = e.status === "done" ? "" : "done"; save(); renderDay(hd, main); return; }
+    openEditor(db.entries.find(x => x.id === el.dataset.id));
+  });
+  addFab(() => openEditor({ date: cursor }));
+}
+function addFab(fn) { const b = document.createElement("button"); b.className = "fab"; b.textContent = "+"; b.setAttribute("aria-label", "Añadir"); b.onclick = fn; $("#main").appendChild(b); }
+
+/* ---------- editor de entrada ---------- */
+function sheet(html) {
+  const bg = document.createElement("div"); bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet">${html}</div>`;
+  bg.addEventListener("click", e => { if (e.target === bg) bg.remove(); });
+  document.body.appendChild(bg); return bg;
+}
+function openEditor(e) {
+  const isNew = !e.id;
+  const x = { type: "class", start: "16:00", end: "17:00", status: "", note: "", student: db.students[0]?.id, ...e };
+  const bg = sheet(`<h2>${isNew ? "Nueva entrada" : "Editar entrada"}</h2>
+    <div class="seg" id="tp">${[["class","Clase"],["free","Libre"],["event","Evento"],["blocked","Bloqueo"]].map(([k,l]) => `<button data-t="${k}">${l}</button>`).join("")}</div>
+    <div id="f-student"><label>Alumno</label><select id="st">${db.students.map(s => `<option value="${s.id}" ${s.id===x.student?"selected":""}>${esc(s.name)} (${esc(s.course)})</option>`).join("")}<option value="__new">➕ Nuevo alumno…</option></select></div>
+    <div id="f-title"><label>Título</label><input id="ti" value="${esc(x.title||"")}" placeholder="Llamada, entrevista…"></div>
+    <label>Fecha</label><input type="date" id="dt" value="${x.date}">
+    <div class="two" id="f-time"><div><label>Inicio</label><input type="time" id="s1" value="${x.start||""}"></div><div><label>Fin</label><input type="time" id="e1" value="${x.end||""}"></div></div>
+    <label>Notas</label><input id="nt" value="${esc(x.note||"")}">
+    ${isNew ? `<label>Repetir cada semana hasta (opcional)</label><input type="date" id="rp">` : ""}
+    <div class="btns">${isNew ? "" : `<button class="btn del" id="rm">Borrar</button>`}<button class="btn sec" id="cx">Cancelar</button><button class="btn" id="ok">Guardar</button></div>
+    ${!isNew && x.type === "class" ? `<div class="btns"><button class="btn sec" id="cn">${x.status==="cancelled"?"Reactivar clase":"Marcar cancelada"}</button></div>` : ""}
+    ${isNew ? "" : `<div class="btns"><button class="btn del" id="rmf">Borrar esta y las siguientes</button></div>`}`);
+  let type = x.type;
+  const sync = () => {
+    bg.querySelectorAll("#tp button").forEach(b => b.classList.toggle("on", b.dataset.t === type));
+    bg.querySelector("#f-student").style.display = type === "class" ? "" : "none";
+    bg.querySelector("#f-title").style.display = type === "event" ? "" : "none";
+    bg.querySelector("#f-time").style.display = type === "blocked" ? "none" : "";
+  };
+  bg.querySelectorAll("#tp button").forEach(b => b.onclick = () => { type = b.dataset.t; sync(); }); sync();
+  bg.querySelector("#st").onchange = ev => { if (ev.target.value === "__new") { bg.remove(); openStudent(null, s => openEditor({ ...x, student: s.id })); } };
+  bg.querySelector("#cx").onclick = () => bg.remove();
+  if (!isNew) {
+    bg.querySelector("#rm").onclick = () => {
+      if (!confirm("¿Borrar esta entrada?")) return;
+      db.entries = db.entries.filter(z => z.id !== x.id); save(); bg.remove(); render();
+    };
+    bg.querySelector("#rmf").onclick = () => {
+      const day = parse(e.date).getDay();
+      const same = z => z.type === e.type && z.start === e.start && z.end === e.end && z.student === e.student &&
+        (z.title || "") === (e.title || "") && parse(z.date).getDay() === day && z.date >= e.date;
+      const n = db.entries.filter(same).length;
+      const what = e.type === "class" ? `las clases de ${look(e).t}` : "las entradas iguales";
+      if (!confirm(`Se borrarán ${n} entradas: ${what} de los ${DIAS[day]} a las ${e.start || "—"}, desde el ${e.date} en adelante. No se puede deshacer. ¿Continuar?`)) return;
+      db.entries = db.entries.filter(z => !same(z)); save(); bg.remove(); render();
+    };
+    const cn = bg.querySelector("#cn");
+    if (cn) cn.onclick = () => { const z = db.entries.find(q => q.id === x.id); z.status = z.status === "cancelled" ? "" : "cancelled"; save(); bg.remove(); render(); };
+  }
+  bg.querySelector("#ok").onclick = () => {
+    const date = bg.querySelector("#dt").value, start = bg.querySelector("#s1").value, end = bg.querySelector("#e1").value;
+    if (!date) return alert("Elige una fecha.");
+    if (type !== "blocked" && (!start || !end || mins(end) <= mins(start))) return alert("La hora de fin debe ser posterior a la de inicio.");
+    const base = { type, note: bg.querySelector("#nt").value.trim(), status: x.status || "" };
+    if (type !== "blocked") { base.start = start; base.end = end; }
+    if (type === "class") base.student = bg.querySelector("#st").value;
+    if (type === "event") { base.title = bg.querySelector("#ti").value.trim(); base.color = x.color || "#666666"; }
+    if (type === "blocked" && !base.note) base.note = "No disponible";
+    if (isNew) {
+      const until = bg.querySelector("#rp")?.value;
+      let n = 0;
+      for (let d = date; ; d = addDays(d, 7)) {
+        if (until ? d > until : n > 0) break;
+        db.entries.push({ id: uid(), date: d, ...base }); if (++n > 200) break;
+      }
+      cursor = date; monthRef = date.slice(0, 7);
+    } else {
+      const t = db.entries.find(z => z.id === x.id);
+      for (const k of ["start","end","student","title","color"]) delete t[k];
+      Object.assign(t, { date, ...base });
+    }
+    save(); bg.remove(); render();
+  };
+}
+
+/* ---------- alumnos ---------- */
+function renderStudents(hd, main) {
+  hd.innerHTML = `<h1>Alumnos</h1>`;
+  const prefix = monthRef;
+  const hrs = id => db.entries.filter(e => e.student === id && e.date.startsWith(prefix) && e.status !== "cancelled").reduce((a,e) => a + hours(e), 0);
+  const sorted = [...db.students].sort((a,b) => a.name.localeCompare(b.name, "es"));
+  main.innerHTML = `<div class="list">${sorted.map(s => `<button class="row" data-s="${s.id}"><span class="dot" style="background:${s.color}"></span><span class="grow">${esc(s.name)}<br><small>${esc(s.course)}</small></span><small>${fmtH(hrs(s.id))} · ${MESES[+prefix.slice(5)-1].slice(0,3)}</small></button>`).join("") || `<div class="empty">Aún no hay alumnos</div>`}</div>`;
+  main.querySelectorAll("[data-s]").forEach(b => b.onclick = () => openStudent(student(b.dataset.s)));
+  addFab(() => openStudent(null));
+}
+function openStudent(s, done) {
+  const x = s || { name: "", course: "", color: COLORS[db.students.length % COLORS.length] };
+  let color = x.color;
+  const bg = sheet(`<h2>${s ? "Editar alumno" : "Nuevo alumno"}</h2>
+    <label>Nombre</label><input id="nm" value="${esc(x.name)}" autocapitalize="words">
+    <label>Curso</label><input id="cu" value="${esc(x.course)}" placeholder="3º ESO">
+    <label>Color</label><div class="colors">${COLORS.map(c => `<button data-c="${c}" style="background:${c}" class="${c===color?"on":""}" aria-label="Color ${c}"></button>`).join("")}</div>
+    <div class="btns">${s ? `<button class="btn del" id="rm">Borrar</button>` : ""}<button class="btn sec" id="cx">Cancelar</button><button class="btn" id="ok">Guardar</button></div>`);
+  bg.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { color = b.dataset.c; bg.querySelectorAll("[data-c]").forEach(o => o.classList.toggle("on", o === b)); });
+  bg.querySelector("#cx").onclick = () => bg.remove();
+  if (s) bg.querySelector("#rm").onclick = () => {
+    const n = db.entries.filter(e => e.student === s.id).length;
+    if (!confirm(`¿Borrar a ${s.name} y sus ${n} clases? No se puede deshacer.`)) return;
+    db.students = db.students.filter(z => z.id !== s.id); db.entries = db.entries.filter(e => e.student !== s.id);
+    save(); bg.remove(); render();
+  };
+  bg.querySelector("#ok").onclick = () => {
+    const name = bg.querySelector("#nm").value.trim(); if (!name) return alert("Escribe un nombre.");
+    const data = { name, course: bg.querySelector("#cu").value.trim(), color };
+    let r = s; if (s) Object.assign(s, data); else { r = { id: uid(), ...data }; db.students.push(r); }
+    save(); bg.remove(); if (done) done(r); else render();
+  };
+}
+
+/* ---------- Más: resumen, copias, ajustes ---------- */
+function renderMore(hd, main) {
+  hd.innerHTML = `<h1>Más</h1>`;
+  const [y, m] = monthRef.split("-").map(Number);
+  const per = {}; let tot = 0, canc = 0;
+  db.entries.filter(e => e.type === "class" && e.date.startsWith(monthRef)).forEach(e => {
+    if (e.status === "cancelled") { canc++; return; }
+    const s = student(e.student); if (!s) return;
+    per[s.id] = per[s.id] || { s, h: 0, n: 0 }; per[s.id].h += hours(e); per[s.id].n++; tot += hours(e);
+  });
+  const rows = Object.values(per).sort((a,b) => b.h - a.h);
+  main.innerHTML = `<h3>Resumen de ${MESES[m-1]} ${y}</h3>
+    <div class="list">${rows.map(r => `<div class="row"><span class="dot" style="background:${r.s.color}"></span><span class="grow">${esc(r.s.name)} <small>${esc(r.s.course)}</small></span><span>${r.n} cl. · <b>${fmtH(r.h)}</b></span></div>`).join("") || `<div class="row"><small>Sin clases este mes</small></div>`}
+    ${rows.length ? `<div class="row"><span class="grow"><b>Total</b></span><b>${fmtH(tot)}</b></div>` : ""}</div>
+    ${canc ? `<div class="stats">${canc} clase(s) cancelada(s) no cuentan.</div>` : ""}
+    <h3>Herramientas</h3>
+    <div class="list">
+      <button class="row" id="dup"><span class="grow">Copiar semana a la siguiente<br><small>Duplica clases y huecos de la semana del día seleccionado</small></span>›</button>
+      <button class="row" id="exp"><span class="grow">Exportar copia de seguridad<br><small>Guarda todos tus datos en un archivo</small></span>›</button>
+      <button class="row" id="imp"><span class="grow">Importar copia de seguridad<br><small>Reemplaza los datos actuales</small></span>›</button>
+      <button class="row" id="rst" style="color:var(--danger)"><span class="grow">Restaurar datos del Excel original<br><small>Borra tus cambios</small></span>›</button>
+    </div>
+    <input type="file" id="file" accept="application/json,.json" hidden>`;
+  $("#dup").onclick = dupWeek;
+  $("#exp").onclick = exportData;
+  $("#imp").onclick = () => $("#file").click();
+  $("#file").onchange = importData;
+  $("#rst").onclick = () => { if (confirm("Se perderán todos los cambios y volverán los datos del Excel. ¿Continuar?")) { localStorage.removeItem(KEY); load(); render(); } };
+}
+function dupWeek() {
+  const d = parse(cursor), mon = addDays(cursor, -((d.getDay() + 6) % 7)), next = addDays(mon, 7);
+  const src = db.entries.filter(e => e.date >= mon && e.date <= addDays(mon, 6) && e.type !== "event");
+  if (!src.length) return alert("La semana del " + mon + " no tiene entradas que copiar.");
+  const dest = db.entries.filter(e => e.date >= next && e.date <= addDays(next, 6)).length;
+  if (!confirm(`Se copiarán ${src.length} entradas a la semana del ${next}.` + (dest ? ` Esa semana ya tiene ${dest} entradas (se mantendrán).` : ""))) return;
+  src.forEach(e => db.entries.push({ ...e, id: uid(), date: addDays(e.date, 7), status: "" }));
+  save(); cursor = next; monthRef = next.slice(0, 7); tab = "month"; render();
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(db)], { type: "application/json" });
+  const f = new File([blob], `horario-${today}.json`, { type: "application/json" });
+  if (navigator.canShare?.({ files: [f] })) navigator.share({ files: [f], title: "Copia de seguridad Horario" }).catch(() => {});
+  else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); }
+}
+function importData(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const d = JSON.parse(t);
+    if (!Array.isArray(d.students) || !Array.isArray(d.entries)) throw 0;
+    if (!confirm(`El archivo tiene ${d.students.length} alumnos y ${d.entries.length} entradas. Esto reemplaza los datos actuales. ¿Continuar?`)) return;
+    db = d; save(); render();
+  }).catch(() => alert("Ese archivo no es una copia de seguridad válida."));
+}
+
+load(); render();
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
